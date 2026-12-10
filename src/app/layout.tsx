@@ -1,21 +1,73 @@
 
 import type { Metadata } from "next";
+import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
+const cairo = Cairo({
+  subsets: ["arabic"],
+  weight: ["800", "900"],
+  variable: "--font-cairo",
+  display: "swap",
+});
+
+const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "600", "700"],
+  variable: "--font-ibm-plex",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+
+  applicationName: "El Sawy",
+
   title: {
-    default: "El Sawy | خدمات نقل ورفع الأثاث بالمنيا",
-    template: "%s | El Sawy",
+    default: "الساوي لنقل الأثاث | نقل عفش ورفع أثاث بالمنيا",
+    template: "%s | الساوي لنقل الأثاث",
   },
+
   description:
-    "El Sawy تقدم خدمات نقل ورفع وتنزيل الأثاث باحترافية داخل محافظة المنيا. تواصل معنا واحجز خدمتك.",
+    "الساوي لنقل الأثاث تقدم خدمات نقل ورفع وتنزيل وتغليف الأثاث داخل محافظة المنيا، في بني مزار ومغاغة. تواصل مع الفرع المناسب واحجز خدمتك.",
+
   keywords: [
+    "الساوي لنقل الأثاث",
     "El Sawy",
-    "نقل أثاث المنيا",
-    "رفع أثاث",
-    "تنزيل أثاث",
     "نقل عفش المنيا",
+    "شركة نقل أثاث بالمنيا",
+    "نقل عفش بني مزار",
+    "نقل عفش مغاغة",
+    "ونش رفع أثاث المنيا",
+    "تغليف الأثاث",
+    "فك وتركيب الأثاث",
   ],
+
+  robots: {
+    index: true,
+    follow: true,
+  },
+
+  ...(siteUrl
+    ? {
+        openGraph: {
+          type: "website",
+          locale: "ar_EG",
+          url: siteUrl,
+          siteName: "الساوي لنقل الأثاث",
+          title: "الساوي لنقل الأثاث | نقل عفش بالمنيا",
+          description:
+            "خدمات نقل ورفع وتغليف الأثاث داخل محافظة المنيا، في بني مزار ومغاغة.",
+          images: [
+            {
+              url: "/images/company-image-01.webp",
+              alt: "شعار الساوي لنقل الأثاث",
+            },
+          ],
+        },
+      }
+    : {}),
 };
 
 export default function RootLayout({
@@ -25,7 +77,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl">
-      <body>{children}</body>
+      <body className={`${cairo.variable} ${ibmPlexSansArabic.variable}`}>
+        {children}
+      </body>
     </html>
   );
 }

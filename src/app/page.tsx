@@ -1,8 +1,13 @@
 
 import Image from "next/image";
+import Link from "next/link";
+import { cacheLife } from "next/cache";
 import BookingForm from "./booking-form";
-import MobileMenu from "./mobile-menu";
+import { branches } from "./booking-data";
+import MobileActionBar from "./mobile-action-bar";
 import MotionEffects from "./motion-effects";
+import OurWorkGallery from "./our-work-gallery";
+import SiteHeader from "./site-header";
 
 const services = [
   {
@@ -55,28 +60,70 @@ const services = [
   },
 ];
 
-const gallery = [
+const serviceHighlights = [
+  { title: "تغليف كامل", service: services[0] },
+  { title: "فك وتركيب", service: services[2] },
+  { title: "ونش هيدروليكي", service: services[3] },
+  { title: "سيارات نقل", service: services[4] },
+];
+
+const serviceRows = [
   {
-    src: "/images/company-image-03.jpg",
-    alt: "تغليف المقتنيات والأثاث",
-    title: "تغليف المقتنيات",
+    ...serviceHighlights[0],
+    relatedService: services[1],
+    tags: ["كراتين", "شرنك حراري", "بطاطين وكرتين"],
   },
   {
-    src: "/images/company-image-04.jpg",
-    alt: "تغليف وحماية الأثاث",
-    title: "تغليف الأثاث",
+    ...serviceHighlights[1],
+    relatedService: services[6],
+    tags: ["دواليب", "غرف نوم", "مطابخ"],
   },
   {
-    src: "/images/company-image-05.jpg",
-    alt: "فك وتركيب الأثاث",
-    title: "فك وتركيب الأثاث",
+    ...serviceHighlights[2],
+    relatedService: services[5],
+    tags: ["أدوار عالية", "مداخل ضيقة", "تشغيل آمن"],
   },
   {
-    src: "/images/company-image-02.jpg",
-    alt: "الونش الهيدروليكي وسيارة نقل الأثاث",
-    title: "الونش وسيارات النقل",
+    ...serviceHighlights[3],
+    relatedService: services[7],
+    tags: ["مراكز المنيا", "تثبيت أثناء الطريق"],
   },
 ];
+
+function ServiceIcon({ index }: { index: number }) {
+  const paths = [
+    <>
+      <path d="m3 7 9-4 9 4-9 4-9-4Z" />
+      <path d="M3 7v10l9 4 9-4V7M12 11v10" />
+    </>,
+    <>
+      <path d="m14.5 6.5 3-3a4 4 0 0 1-5 5l-7.8 7.8a2.1 2.1 0 0 0 3 3l7.8-7.8a4 4 0 0 1 5-5l-3 3-3-3Z" />
+    </>,
+    <>
+      <path d="M5 20h14M8 20V9m8 11V9M6 9h12l-2-5h-8L6 9Z" />
+      <path d="M12 9v8m-3-3 3 3 3-3" />
+    </>,
+    <>
+      <path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z" />
+      <circle cx="7.5" cy="19" r="1.5" />
+      <circle cx="17.5" cy="19" r="1.5" />
+    </>,
+  ];
+
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.6"
+      viewBox="0 0 24 24"
+    >
+      {paths[index]}
+    </svg>
+  );
+}
 
 const reviews = [
   { src: "/images/company-image-07.jpg", alt: "رأي العميل Hamada Gamal" },
@@ -85,22 +132,6 @@ const reviews = [
   { src: "/images/company-image-10.jpg", alt: "رأي العميل Rony Monna" },
   { src: "/images/company-image-11.jpg", alt: "رأي العميل Amr Anwar" },
   { src: "/images/company-image-12.jpg", alt: "رأي أحد عملائنا" },
-];
-
-const branches = [
-  {
-    name: "فرع بني مزار",
-    address: "طريق الساحة، خلف بنك تمويلي",
-    phones: [
-      { number: "01007150071", whatsapp: "201007150071" },
-      { number: "01113055577", whatsapp: "201113055577" },
-    ],
-  },
-  {
-    name: "فرع مغاغة",
-    address: "شارع الثورة العبور، أمام أسواق سيف",
-    phones: [{ number: "01040533366", whatsapp: "201040533366" }],
-  },
 ];
 
 const movingSteps = [
@@ -147,40 +178,19 @@ const faqs = [
   },
 ];
 
-export default function Home() {
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
+export default async function Home() {
+  const currentYear = await getCurrentYear();
+
   return (
     <main>
       <MotionEffects />
-      <div className="topline" />
-
-      <header className="site-header">
-        <div className="container nav">
-          <a className="brand" href="#home" aria-label="الساوي لنقل الأثاث">
-            <Image
-              src="/images/company-image-01.webp"
-              alt="شعار الساوي لنقل الأثاث"
-              width={1536}
-              height={1536}
-              priority
-            />
-          </a>
-
-          <nav className="desktop-nav" aria-label="القائمة الرئيسية">
-            <a href="#home">الرئيسية</a>
-            <a href="#services">خدماتنا</a>
-            <a href="#how-it-works">طريقة العمل</a>
-            <a href="#gallery">أعمالنا</a>
-            <a href="#reviews">آراء العملاء</a>
-            <a href="#branches">فروعنا</a>
-          </nav>
-
-          <a className="button button-orange nav-cta" href="#booking">
-            احجز عملية النقل
-          </a>
-
-          <MobileMenu />
-        </div>
-      </header>
+      <SiteHeader currentPage="home" />
 
       <section className="hero" id="home">
         <div className="container hero-grid">
@@ -200,10 +210,10 @@ export default function Home() {
             </p>
 
             <div className="hero-actions">
-              <a className="button button-orange" href="#booking">
+              <Link className="button button-orange" href="/booking">
                 ابدأ طلبك الآن
                 <span aria-hidden="true">←</span>
-              </a>
+              </Link>
               <a className="button button-outline" href="#gallery">
                 تعرّف على خدماتنا
               </a>
@@ -228,22 +238,45 @@ export default function Home() {
                 className="hero-image"
               />
             </div>
-            <div className="hero-image-caption">
-              <span className="caption-index">01 / 03</span>
-              <span>رفع الأثاث إلى منزلك الجديد</span>
-            </div>
             <div className="hero-image-stamp">
-              <span>الساوي</span>
-              <small>نقل الأثاث</small>
+              <span>ونش هيدروليكي</span>
+              <small>
+                الساوي · نقل الأثاث
+              </small>
             </div>
           </div>
         </div>
       </section>
 
+      <section className="service-summary" aria-label="ملخص خدماتنا">
+        <div className="container service-summary-grid">
+          {serviceHighlights.map((highlight, index) => (
+            <a
+              className="service-summary-item"
+              href="#services"
+              key={highlight.title}
+            >
+              <span className="service-summary-icon">
+                <ServiceIcon index={index} />
+              </span>
+              <span className="service-summary-copy">
+                <strong>{highlight.title}</strong>
+                <small>{highlight.service.description}</small>
+              </span>
+              <span className="service-summary-arrow" aria-hidden="true">
+                ←
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <MobileActionBar currentPage="home" />
+
       <section className="services-section section" id="services">
         <div className="container">
           <div className="section-heading">
-            <span className="eyebrow">خدماتنا</span>
+            <span className="eyebrow">القسم 02 / الخدمات</span>
             <h2>من التجهيز إلى الوصول</h2>
             <p>
               خدمات متكاملة لتجهيز الأثاث ونقله، مع مراعاة طبيعة كل قطعة ومكان
@@ -251,15 +284,38 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="services-grid">
-            {services.map((service) => (
-              <article className="service-card" key={service.title}>
-                <div className="service-icon" aria-hidden="true">
-                  {service.icon}
+          <div className="service-list">
+            {serviceRows.map((service, index) => (
+              <details className="service-row" key={service.title}>
+                <summary className="service-row-main">
+                  <span className="service-row-number" dir="ltr">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="service-row-content">
+                    <h3 className="service-row-title">{service.title}</h3>
+                    <p className="service-row-description">
+                      {service.service.description}
+                    </p>
+                  </div>
+                  <div className="service-row-tags">
+                    {service.tags.map((tag) => (
+                      <span className="service-row-tag" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="service-row-more">
+                    اعرف أكثر
+                    <span className="service-row-arrow" aria-hidden="true">
+                      ←
+                    </span>
+                  </span>
+                </summary>
+                <div className="service-row-related">
+                  <h4>{service.relatedService.title}</h4>
+                  <p>{service.relatedService.description}</p>
                 </div>
-                <h3>{service.title}</h3>
-                <p>{service.description}</p>
-              </article>
+              </details>
             ))}
           </div>
         </div>
@@ -274,9 +330,9 @@ export default function Home() {
               نبدأ بفهم احتياجك، ثم ننسق الخدمة المناسبة حتى تصل مقتنياتك إلى
               وجهتها.
             </p>
-            <a className="text-link" href="#booking">
+            <Link className="text-link" href="/booking">
               جهّز تفاصيل طلبك <span aria-hidden="true">←</span>
-            </a>
+            </Link>
           </div>
           <div className="process-steps">
             {movingSteps.map((step) => (
@@ -292,114 +348,36 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="gallery-section section" id="gallery">
-        <div className="container">
-          <div className="section-heading">
-            <span className="eyebrow">من أعمالنا</span>
-            <h2>التفاصيل تفرق</h2>
-            <p>
+      <section
+        className="work-section"
+        id="gallery"
+        aria-labelledby="gallery-heading"
+      >
+        <div className="work-page-intro">
+          <div className="container work-page-intro-inner">
+            <div className="work-page-title">
+              <nav className="work-breadcrumb" aria-label="مسار التنقل">
+                <ol>
+                  <li>القسم 03</li>
+                  <li aria-hidden="true">/</li>
+                  <li aria-current="page">أعمالنا</li>
+                </ol>
+              </nav>
+              <h2 id="gallery-heading">أعمالنا</h2>
+            </div>
+            <p className="work-page-description">
               صور من أعمال التغليف والفك والتركيب واستخدام الونش الهيدروليكي.
             </p>
           </div>
+        </div>
 
-          <div className="gallery-grid">
-            {gallery.map((item) => (
-              <figure className="gallery-card" key={item.src}>
-                <div className="gallery-image">
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    width={1536}
-                    height={1024}
-                  />
-                </div>
-                <figcaption>{item.title}</figcaption>
-              </figure>
-            ))}
+        <div className="work-gallery-section">
+          <div className="container">
+            <OurWorkGallery />
           </div>
         </div>
       </section>
 
-      {/* Moving Process Video */}
-      <section className="process-video-section section" id="process-video">
-        <div className="container process-video-grid">
-          <div className="process-video-content">
-            <span className="eyebrow">من أعمالنا</span>
-            <h2>
-              شاهد عملية نقل
-              <span> متكاملة مع الساوي</span>
-            </h2>
-            <p>
-              فيديو واحد يجمع مراحل العمل بداية من التغليف وفك الأثاث،
-              مرورًا باستخدام الونش الهيدروليكي والتحميل، وحتى النقل.
-            </p>
-
-            <div className="process-tags">
-              <span>تغليف الأثاث</span>
-              <span>فك وتركيب</span>
-              <span>ونش هيدروليكي</span>
-              <span>سيارات نقل</span>
-            </div>
-          </div>
-
-          <div className="process-video-frame">
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              aria-label="فيديو مراحل نقل الأثاث مع الساوي"
-            >
-              <source src="/videos/moving-process.mp4" type="video/mp4" />
-              متصفحك لا يدعم تشغيل الفيديو.
-            </video>
-            <span className="video-frame-label">MOVING PROCESS</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Customer Reviews Video */}
-           <section className="customer-video-section section" id="customer-video">
-         <div className="container">
-          <div className="customer-video-heading">
-            <div>
-              <span className="eyebrow">ثقة عملائنا</span>
-              <h2>تجارب حقيقية... وآراء من عملائنا</h2>
-              <p>
-                بنعتز بثقة كل عميل اختار الساوي، ودي مجموعة من تجارب وآراء
-                عملائنا.
-              </p>
-            </div>
-            <div className="customer-video-mark" aria-hidden="true">
-              EL SAWY
-              <span>CLIENT STORIES</span>
-            </div>
-          </div>
-
-          <div className="customer-video-card">
-            <div className="customer-video-player">
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                aria-label="فيديو آراء وتجارب عملاء الساوي"
-              >
-                <source src="/videos/customer-reviews.mp4" type="video/mp4" />
-                متصفحك لا يدعم تشغيل الفيديو.
-              </video>
-            </div>
-
-            <div className="customer-video-caption">
-              <span className="caption-line" />
-              <div>
-                <h3>آراء وتجارب عملائنا</h3>
-                <p>تجارب حقيقية من عملاء الساوي</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    
       <section className="reviews-section section" id="reviews">
         <div className="container">
           <div className="section-heading">
@@ -528,71 +506,94 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="contact-section" id="contact">
-        <div className="container contact-content">
-          <div>
-            <span className="contact-kicker">تواصل مباشر</span>
-            <h2>
-              جاهز تبدأ؟
-            </h2>
-            <p>
-              تواصل مع فرعك الأقرب لتنسيق تفاصيل نقل أثاثك داخل محافظة المنيا.
-            </p>
-          </div>
-
-          <div className="contact-actions">
-            <a className="button button-white" href="tel:01007150071">
-              اتصل بفرع بني مزار
-            </a>
-            <a className="button button-white" href="tel:01040533366">
-              اتصل بفرع مغاغة
-            </a>
-            <a
-              className="button button-whatsapp"
-              href="https://wa.me/201007150071"
-              target="_blank"
-              rel="noreferrer"
-            >
-              تواصل عبر واتساب
-            </a>
-          </div>
-        </div>
-      </section>
-
       <footer className="site-footer">
-        <div className="container footer-main">
-          <div className="footer-brand">
-            <Image
-              src="/images/company-image-13.webp"
-              alt="شعار الساوي لنقل الأثاث"
-              width={1536}
-              height={1536}
-            />
-            <p>الساوي لنقل الأثاث</p>
-            <span>من بيتك لبيتك</span>
+        <section className="contact-section" id="contact">
+          <div className="container contact-content">
+            <div className="contact-intro">
+              <span className="contact-kicker">تواصل مباشر</span>
+              <h2>جاهز تبدأ؟</h2>
+              <p>
+                تواصل مع فرعك الأقرب لتنسيق تفاصيل نقل أثاثك داخل محافظة المنيا.
+              </p>
+            </div>
+
+            {/* <div className="contact-actions">
+              <Link className="button button-orange" href="/booking">
+                احجز عملية النقل
+              </Link>
+              <a
+                className="button button-white"
+                href="https://wa.me/201007150071"
+                target="_blank"
+                rel="noreferrer"
+              >
+                تواصل عبر واتساب
+              </a>
+            </div> */}
           </div>
-          <div className="footer-links">
+        </section>
+
+        <div className="container footer-main">
+          <section className="footer-brand">
+            <div className="footer-brand-mark">
+              <Image
+                className="footer-brand-logo"
+                src="/images/company-logo-transparent.webp"
+                alt="شعار الساوي لنقل الأثاث"
+                width={914}
+                height={624}
+              />
+            </div>
+            <h2>الساوي لنقل الأثاث</h2>
+            <span>من بيتك لبيتك</span>
+          </section>
+
+          <nav className="footer-links" aria-label="روابط سريعة">
             <h2>روابط سريعة</h2>
+            <a href="#home">الرئيسية</a>
             <a href="#services">خدماتنا</a>
             <a href="#gallery">أعمالنا</a>
+            <a href="#how-it-works">طريقة العمل</a>
             <a href="#branches">فروعنا</a>
-            <a href="#booking">طلب نقل أثاث</a>
-          </div>
-          <div className="footer-branches">
-            <h2>تواصل مع فروعنا</h2>
-            <a href="tel:01007150071" dir="ltr">
-              بني مزار · 01007150071
-            </a>
-            <a href="tel:01113055577" dir="ltr">
-              بني مزار · 01113055577
-            </a>
-            <a href="tel:01040533366" dir="ltr">
-              مغاغة · 01040533366
-            </a>
-          </div>
+            <Link href="/booking">اطلب نقل</Link>
+          </nav>
+
+          <section className="footer-branches">
+            <h2>فروعنا</h2>
+            {branches.map((branch) => (
+              <div className="footer-branch" key={branch.name}>
+                <h3>{branch.name}</h3>
+                <ul>
+                  {branch.phones.map((phone) => (
+                    <li key={phone.number}>
+                      <a
+                        className="footer-phone"
+                        href={`tel:${phone.number}`}
+                        dir="ltr"
+                      >
+                        {phone.number}
+                      </a>
+                      <a
+                        className="footer-whatsapp-link"
+                        href={`https://wa.me/${phone.whatsapp}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`واتساب ${branch.name} ${phone.number}`}
+                      >
+                        واتساب
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+
         </div>
         <div className="container footer-bottom">
-          <small>© 2026 جميع الحقوق محفوظة لشركة الساوي.</small>
+          <small>
+            © {currentYear} جميع الحقوق محفوظة لشركة الساوي.
+          </small>
           <a href="#home">العودة إلى الأعلى ↑</a>
         </div>
       </footer>

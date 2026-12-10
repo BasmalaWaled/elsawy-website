@@ -1,234 +1,263 @@
 "use client";
 
-import type { FormEvent } from "react";
+import {
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  bookingServiceOptions,
+  branches,
+  buildWhatsAppUrl,
+  createBookingRequest,
+  emptyBookingDraft,
+  floorOptions,
+  pickupLocations,
+  readBookingDraft,
+  type BookingDraft,
+  type BookingRequest,
+} from "./booking-data";
 
-const serviceOptions = [
-  { value: "تغليف الأثاث", label: "تغليف الأثاث" },
-  { value: "فك الأثاث", label: "فك الأثاث" },
-  { value: "تركيب الأثاث", label: "تركيب الأثاث" },
-  { value: "ونش هيدروليكي", label: "ونش هيدروليكي" },
-  { value: "سيارة نقل", label: "سيارة نقل" },
-];
+type BookingFormProps = {
+  id?: string;
+  initialValues?: BookingDraft;
+  onDraftChange?: (draft: BookingDraft) => void;
+  onBookingReady?: (request: BookingRequest) => void;
+  submitLabel?: string;
+};
 
-const pickupFloors = [
-  "أرضي",
-  "الأول",
-  "الثاني",
-  "الثالث",
-  "الرابع",
-  "الخامس",
-  "السادس",
-  "السابع",
-  "الثامن",
-  "التاسع",
-  "العاشر",
-  "الحادي عشر",
-  "الثاني عشر",
-];
+export default function BookingForm({
+  id = "booking-form",
+  initialValues = emptyBookingDraft,
+  onDraftChange,
+  onBookingReady,
+  submitLabel = "إرسال تفاصيل الطلب عبر واتساب",
+}: BookingFormProps) {
+  const [formError, setFormError] = useState("");
 
-const pickupLocations = ["مغاغة", "سمالوط", "بني مزار", "القاهرة", "الجيزة"];
+  function handleChange(event: ChangeEvent<HTMLFormElement>) {
+    setFormError("");
+    onDraftChange?.(readBookingDraft(new FormData(event.currentTarget)));
+  }
 
-const branches = [
-  { label: "فرع بني مزار", phone: "201007150071" },
-  { label: "فرع مغاغة", phone: "201040533366" },
-];
-
-function getValue(data: FormData, key: string, fallback = "لم يحدد") {
-  const value = data.get(key);
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
-}
-
-export default function BookingForm() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const data = new FormData(event.currentTarget);
-    const selectedServices = data
-      .getAll("services")
-      .filter((value): value is string => typeof value === "string");
-    const message = [
-      "طلب نقل أثاث جديد — شركة الساوي",
-      "",
-      `الاسم: ${getValue(data, "name")}`,
-      `رقم الهاتف: ${getValue(data, "phone")}`,
-      `مكان الرفع: ${getValue(data, "pickupLocation")}`,
-      "",
-      "عنوان الاستلام",
-      `العنوان: ${getValue(data, "pickupAddress")}`,
-      `الدور: ${getValue(data, "pickupFloor")}`,
-      `مصعد: ${getValue(data, "pickupElevator")}`,
-      "",
-      "عنوان التوصيل",
-      `العنوان: ${getValue(data, "deliveryAddress")}`,
-      `الدور: ${getValue(data, "deliveryFloor")}`,
-      `مصعد: ${getValue(data, "deliveryElevator")}`,
-      "",
-      `الأثاث المطلوب نقله: ${getValue(data, "items")}`,
-      `الخدمات المطلوبة: ${selectedServices.length ? selectedServices.join("، ") : "لم تحدد"}`,
-      `موعد النقل المفضل: ${getValue(data, "movingDate")}`,
-      `ملاحظات إضافية: ${getValue(data, "notes")}`,
-    ].join("\n");
-    const branchPhone = getValue(data, "branch", branches[0].phone);
-    const whatsappUrl = `https://wa.me/${branchPhone}?text=${encodeURIComponent(message)}`;
+    const draft = readBookingDraft(new FormData(event.currentTarget));
+    const request = createBookingRequest(draft);
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    onDraftChange?.(draft);
+    if (!request) {
+      setFormError("يرجى اختيار الفرع المسؤول عن الطلب.");
+      return;
+    }
+
+    setFormError("");
+    if (onBookingReady) {
+      onBookingReady(request);
+      return;
+    }
+
+    window.open(buildWhatsAppUrl(request), "_blank", "noopener,noreferrer");
   }
 
   return (
-    <form className="booking-form" onSubmit={handleSubmit}>
+    <form
+      className="booking-form"
+      id={id}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    >
       <div className="form-heading">
         <span>نموذج طلب النقل</span>
         <p>الحقول المعلّمة بنجمة مطلوبة</p>
       </div>
 
-      <div className="form-grid">
-        <label className="form-field">
-          <span>الاسم <b aria-hidden="true">*</b></span>
-          <input
-            autoComplete="name"
-            name="name"
-            placeholder="الاسم بالكامل"
-            required
-          />
-        </label>
-        <label className="form-field">
-          <span>رقم الهاتف <b aria-hidden="true">*</b></span>
-          <input
-            autoComplete="tel"
-            inputMode="tel"
-            name="phone"
-            placeholder="01xxxxxxxxx"
-            required
-            type="tel"
-          />
-        </label>
-        <label className="form-field form-field-wide">
-          <span>مكان الرفع <b aria-hidden="true">*</b></span>
-          <select defaultValue="" name="pickupLocation" required>
-            <option disabled value="">
-              اختر مكان الرفع
-            </option>
-            {pickupLocations.map((location) => (
-              <option key={location} value={location}>
-                {location}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-field form-field-wide">
-          <span>عنوان الاستلام <b aria-hidden="true">*</b></span>
-          <input
-            autoComplete="street-address"
-            name="pickupAddress"
-            placeholder="المنطقة، الشارع، وأقرب علامة مميزة"
-            required
-          />
-        </label>
-        <label className="form-field">
-          <span>الدور <b aria-hidden="true">*</b></span>
-          <select defaultValue="" name="pickupFloor" required>
-            <option disabled value="">
-              اختر الدور
-            </option>
-            {pickupFloors.map((floor) => (
-              <option key={floor} value={floor}>
-                {floor}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-field">
-          <span>هل يوجد مصعد؟ <b aria-hidden="true">*</b></span>
-          <select defaultValue="" name="pickupElevator" required>
-            <option disabled value="">
-              اختر الإجابة
-            </option>
-            <option value="نعم">نعم</option>
-            <option value="لا">لا</option>
-          </select>
-        </label>
-        <label className="form-field form-field-wide">
-          <span>عنوان التوصيل <b aria-hidden="true">*</b></span>
-          <input
-            name="deliveryAddress"
-            placeholder="المنطقة، الشارع، وأقرب علامة مميزة"
-            required
-          />
-        </label>
-        <label className="form-field">
-          <span>الدور عند التوصيل <b aria-hidden="true">*</b></span>
-          <input
-            min="0"
-            name="deliveryFloor"
-            placeholder="مثال: أرضي أو 3"
-            required
-          />
-        </label>
-        <label className="form-field">
-          <span>هل يوجد مصعد؟ <b aria-hidden="true">*</b></span>
-          <select defaultValue="" name="deliveryElevator" required>
-            <option disabled value="">
-              اختر الإجابة
-            </option>
-            <option value="نعم">نعم</option>
-            <option value="لا">لا</option>
-          </select>
-        </label>
-        <label className="form-field form-field-wide">
-          <span>قطع الأثاث المطلوب نقلها <b aria-hidden="true">*</b></span>
-          <textarea
-            name="items"
-            placeholder="مثال: غرفة نوم، أنتريه، أجهزة..."
-            required
-            rows={3}
-          />
-        </label>
-      </div>
-
-      <fieldset className="service-fieldset">
-        <legend>الخدمات المطلوبة</legend>
-        <div className="service-options">
-          {serviceOptions.map((option) => (
-            <label className="service-option" key={option.value}>
-              <input name="services" type="checkbox" value={option.value} />
-              <span>{option.label}</span>
-            </label>
-          ))}
+      <BookingFormSection number="01" title="بيانات التواصل">
+        <div className="form-grid">
+          <label className="form-field">
+            <span>الاسم <b aria-hidden="true">*</b></span>
+            <input
+              autoComplete="name"
+              defaultValue={initialValues.name}
+              name="name"
+              placeholder="اكتب اسمك"
+              required
+            />
+          </label>
+          <label className="form-field">
+            <span>رقم الموبايل <b aria-hidden="true">*</b></span>
+            <input
+              autoComplete="tel"
+              defaultValue={initialValues.phone}
+              inputMode="tel"
+              name="phone"
+              placeholder="أدخل رقم الموبايل"
+              required
+              type="tel"
+            />
+          </label>
         </div>
-      </fieldset>
+      </BookingFormSection>
 
-      <div className="form-grid form-grid-bottom">
-        <label className="form-field">
-          <span>موعد النقل المفضل</span>
-          <input name="movingDate" type="date" />
-        </label>
-        <label className="form-field">
-          <span>إرسال الطلب إلى</span>
-          <select defaultValue={branches[0].phone} name="branch">
-            {branches.map((branch) => (
-              <option key={branch.phone} value={branch.phone}>
-                {branch.label}
+      <BookingFormSection number="02" title="تفاصيل النقل">
+        <div className="form-grid">
+          <label className="form-field">
+            <span>مكان الرفع / المدينة <b aria-hidden="true">*</b></span>
+            <select
+              defaultValue={initialValues.pickupLocation}
+              name="pickupLocation"
+              required
+            >
+              <option disabled value="">
+                اختر مكان الرفع
               </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-field form-field-wide">
-          <span>ملاحظات إضافية</span>
-          <textarea
-            name="notes"
-            placeholder="أي تفاصيل أخرى تساعدنا في تنسيق عملية النقل"
-            rows={3}
-          />
-        </label>
-      </div>
+              {pickupLocations.map((location) => (
+                <option key={location} value={location}>
+                  {location}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field form-field-wide">
+            <span>عنوان الاستلام <b aria-hidden="true">*</b></span>
+            <input
+              autoComplete="street-address"
+              defaultValue={initialValues.pickupAddress}
+              name="pickupAddress"
+              placeholder="المنطقة، الشارع، وأقرب علامة مميزة"
+              required
+            />
+          </label>
+          <label className="form-field">
+            <span>الدور عند الاستلام <b aria-hidden="true">*</b></span>
+            <select
+              defaultValue={initialValues.pickupFloor}
+              name="pickupFloor"
+              required
+            >
+              <option disabled value="">
+                اختر الدور
+              </option>
+              {floorOptions.map((floor) => (
+                <option key={floor} value={floor}>
+                  {floor}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            <span>الدور عند التوصيل <b aria-hidden="true">*</b></span>
+            <select
+              defaultValue={initialValues.deliveryFloor}
+              name="deliveryFloor"
+              required
+            >
+              <option disabled value="">
+                اختر الدور
+              </option>
+              {floorOptions.map((floor) => (
+                <option key={floor} value={floor}>
+                  {floor}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field form-field-wide">
+            <span>قطع الأثاث المطلوب نقلها <b aria-hidden="true">*</b></span>
+            <textarea
+              defaultValue={initialValues.items}
+              name="items"
+              placeholder="اكتب قطع الأثاث المطلوب نقلها"
+              required
+              rows={3}
+            />
+          </label>
+        </div>
+      </BookingFormSection>
 
+      <BookingFormSection number="03" title="الخدمات">
+        <fieldset className="service-fieldset">
+          <legend>الخدمات الإضافية المطلوبة (اختياري)</legend>
+          <div className="service-options">
+            {bookingServiceOptions.map((option) => (
+              <label className="service-option" key={option.value}>
+                <input
+                  defaultChecked={initialValues.services.includes(option.value)}
+                  name="services"
+                  type="checkbox"
+                  value={option.value}
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="booking-service-note">
+            الخدمات الإضافية اختيارية وقد تكون لها تكلفة منفصلة عن خدمة النقل
+            الأساسية.
+          </p>
+        </fieldset>
+
+        <div className="form-grid">
+          <label className="form-field">
+            <span>الفرع المسؤول <b aria-hidden="true">*</b></span>
+            <select defaultValue={initialValues.branchId} name="branch" required>
+              <option disabled value="">
+                اختر الفرع المسؤول
+              </option>
+              {branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field form-field-wide">
+            <span>ملاحظات إضافية</span>
+            <textarea
+              defaultValue={initialValues.notes}
+              name="notes"
+              placeholder="أي تفاصيل أخرى تساعدنا في تنسيق عملية النقل"
+              rows={3}
+            />
+          </label>
+        </div>
+      </BookingFormSection>
+
+      {formError ? (
+        <p className="booking-form-error" role="alert">
+          {formError}
+        </p>
+      ) : null}
       <button className="button button-orange form-submit" type="submit">
-        إرسال تفاصيل الطلب عبر واتساب
+        {submitLabel}
         <span aria-hidden="true">←</span>
       </button>
       <p className="form-privacy">
-        ستُفتح رسالة واتساب جاهزة لمراجعتها وإرسالها بنفسك.
+        ستتم مراجعة تفاصيل الطلب ثم إرسالها بنفسك عبر واتساب. لا يُعد موعد النقل
+        مؤكداً إلا بعد رد الفرع.
       </p>
     </form>
+  );
+}
+
+function BookingFormSection({
+  number,
+  title,
+  children,
+}: {
+  number: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="booking-form-section">
+      <h2 className="booking-form-section-heading">
+        <span>{number}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }

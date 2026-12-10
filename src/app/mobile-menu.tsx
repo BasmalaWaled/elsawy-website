@@ -19,7 +19,13 @@ const links = [
   { href: "#contact", label: "تواصل معنا" },
 ];
 
-export default function MobileMenu() {
+type MobileMenuProps = {
+  currentPage?: "home" | "work" | "booking";
+};
+
+export default function MobileMenu({
+  currentPage = "home",
+}: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isMounted = useSyncExternalStore(
     subscribeToMounted,
@@ -109,11 +115,33 @@ export default function MobileMenu() {
               aria-label="قائمة الهاتف"
               aria-hidden={!isOpen}
             >
-              {links.map(({ href, label }) => (
-                <a key={href} href={href} onClick={() => setIsOpen(false)}>
-                  {label}
-                </a>
-              ))}
+              {links.map(({ href, label }) => {
+                const target =
+                  href === "#booking"
+                    ? currentPage === "booking"
+                      ? "#booking-page"
+                      : "/booking"
+                    : currentPage === "home"
+                      ? href
+                      : `/${href}`;
+
+                return (
+                  <a
+                    key={href}
+                    href={target}
+                    aria-current={
+                      (currentPage === "work" && href === "#gallery") ||
+                      (currentPage === "home" && href === "#home") ||
+                      (currentPage === "booking" && href === "#booking")
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() => setIsOpen(false)}
+                  >
+                      {label}
+                  </a>
+                );
+              })}
             </nav>
           </>,
           document.body,
