@@ -1,28 +1,41 @@
 export const bookingServiceOptions = [
-  { value: "تغليف كامل", label: "تغليف كامل" },
+  { value: "تغليف ", label: "تغليف" },
   { value: "فك وتركيب", label: "فك وتركيب" },
-  { value: "ونش هيدروليكي", label: "ونش هيدروليكي" },
-  { value: "سيارات نقل", label: "سيارات نقل" },
+  { value: "فك فقط", label: "فك فقط" },
+  { value: "فك وتركيب تكيف", label: "فك وتركيب تكيف" },
 ] as const;
 
-export const floorOptions = [
+export const manualFloorOptions = [
   "أرضي",
-  "الدور الأول",
-  "الدور الثاني",
-  "الدور الثالث",
-  "الدور الرابع",
-  "الدور الخامس",
-  "الدور السادس",
-  "الدور السابع",
-  "الدور الثامن",
-  "الدور التاسع",
-  "الدور العاشر",
-  "الدور الحادي عشر",
-  "الدور الثاني عشر",
+  "الأول علوي",
+  "الثاني علوي",
+  "الثالث علوي",
+  "الرابع علوي",
 ] as const;
 
-export const pickupLocations = ["مغاغة", "سمالوط", "بني مزار", "القاهرة", "الجيزة"] as const;
+export const hydraulicLiftFloorOptions = [
+  "البلكونة الثانية",
+  "البلكونة الثالثة",
+  "البلكونة الرابعة",
+  "البلكونة الخامسة",
+  "البلكونة السادسة",
+  "البلكونة السابعة",
+  "البلكونة الثامنة",
+  "البلكونة التاسعة",
+  "البلكونة العاشرة",
+  "البلكونة الحادية عشرة",
+  "البلكونة الثانية عشرة",
+] as const;
 
+export const pickupLocations = ["مغاغة", "سمالوط", "بني مزار", "مطاي", "العدوة"] as const;
+
+export const liftingMethods = ["يدوي", "ونش"] as const;
+
+export type PickupLocation = (typeof pickupLocations)[number];
+export type LiftingMethod = (typeof liftingMethods)[number];
+export type BookingFloor =
+  | (typeof manualFloorOptions)[number]
+  | (typeof hydraulicLiftFloorOptions)[number];
 export type BookingBranchId = "beni-mazar" | "maghagha";
 
 export type CompanyBranch = {
@@ -55,6 +68,17 @@ export const branches = [
   branchesById.maghagha,
 ];
 
+export const branchIdByPickupLocation: Record<
+  PickupLocation,
+  BookingBranchId
+> = {
+  "بني مزار": "beni-mazar",
+  مطاي: "beni-mazar",
+  سمالوط: "beni-mazar",
+  مغاغة: "maghagha",
+  العدوة: "maghagha",
+};
+
 export type BookingDraft = {
   name: string;
   phone: string;
@@ -67,12 +91,10 @@ export type BookingDraft = {
   deliveryElevator: string;
   items: string;
   services: string[];
-  movingDate: string;
-  branchId: string;
   notes: string;
 };
 
-export type BookingRequest = Omit<BookingDraft, "branchId"> & {
+export type BookingRequest = BookingDraft & {
   branchId: BookingBranchId;
 };
 
@@ -88,8 +110,6 @@ export const emptyBookingDraft: BookingDraft = {
   deliveryElevator: "",
   items: "",
   services: [],
-  movingDate: "",
-  branchId: "",
   notes: "",
 };
 
@@ -118,32 +138,150 @@ export function readBookingDraft(formData: FormData): BookingDraft {
     deliveryElevator: getText("deliveryElevator"),
     items: getText("items"),
     services,
-    movingDate: getText("movingDate"),
-    branchId: getText("branch"),
     notes: getText("notes"),
   };
 }
 
-export function isBookingBranchId(value: string): value is BookingBranchId {
-  return value === "beni-mazar" || value === "maghagha";
+export function isPickupLocation(value: string): value is PickupLocation {
+  return pickupLocations.some((location) => location === value);
 }
 
-export function getBookingBranch(value: string) {
-  return isBookingBranchId(value) ? branchesById[value] : undefined;
+export function isLiftingMethod(value: string): value is LiftingMethod {
+  return liftingMethods.some((method) => method === value);
+}
+
+export function getValidFloors(
+  liftingMethod: string,
+): readonly BookingFloor[] {
+  if (liftingMethod === "يدوي") {
+    return manualFloorOptions;
+  }
+
+  if (liftingMethod === "ونش") {
+    return hydraulicLiftFloorOptions;
+  }
+
+  return [];
+}
+
+export function isFloorValidForLiftingMethod(
+  floor: string,
+  liftingMethod: string,
+): floor is BookingFloor {
+  return getValidFloors(liftingMethod).some(
+    (validFloor) => validFloor === floor,
+  );
+}
+
+export function getBookingBranchId(
+  pickupLocation: string,
+): BookingBranchId | undefined {
+  return isPickupLocation(pickupLocation)
+    ? branchIdByPickupLocation[pickupLocation]
+    : undefined;
+}
+
+export function getBookingBranchForPickupLocation(
+  pickupLocation: string,
+) {
+  const branchId = getBookingBranchId(pickupLocation);
+  return branchId ? branchesById[branchId] : undefined;
+}
+
+export function normalizeBookingDraft(draft: BookingDraft): BookingDraft {
+  const pickupElevator = isLiftingMethod(draft.pickupElevator)
+    ? draft.pickupElevator
+    : "";
+  const deliveryElevator = isLiftingMethod(draft.deliveryElevator)
+    ? draft.deliveryElevator
+    : "";
+
+  return {
+    name: draft.name.trim(),
+    phone: draft.phone.trim(),
+    pickupLocation: isPickupLocation(draft.pickupLocation)
+      ? draft.pickupLocation
+      : "",
+    pickupAddress: draft.pickupAddress.trim(),
+    pickupFloor: isFloorValidForLiftingMethod(
+      draft.pickupFloor,
+      pickupElevator,
+    )
+      ? draft.pickupFloor
+      : "",
+    pickupElevator,
+    deliveryAddress: draft.deliveryAddress.trim(),
+    deliveryFloor: isFloorValidForLiftingMethod(
+      draft.deliveryFloor,
+      deliveryElevator,
+    )
+      ? draft.deliveryFloor
+      : "",
+    deliveryElevator,
+    items: draft.items.trim(),
+    services: draft.services.filter((service) =>
+      bookingServiceOptions.some((option) => option.value === service),
+    ),
+    notes: draft.notes.trim(),
+  };
+}
+
+export function getBookingValidationError(draft: BookingDraft): string | null {
+  const normalizedDraft = normalizeBookingDraft(draft);
+
+  if (!normalizedDraft.name) {
+    return "يرجى إدخال اسم العميل.";
+  }
+  if (!normalizedDraft.phone) {
+    return "يرجى إدخال رقم هاتف العميل.";
+  }
+  if (!normalizedDraft.pickupLocation) {
+    return "يرجى اختيار مكان الرفع.";
+  }
+  if (!normalizedDraft.pickupElevator) {
+    return "يرجى اختيار طريقة الرفع عند الرفع.";
+  }
+  if (!normalizedDraft.pickupFloor) {
+    return "يرجى اختيار دور صحيح عند الرفع.";
+  }
+  if (!normalizedDraft.pickupAddress) {
+    return "يرجى إدخال عنوان الرفع.";
+  }
+  if (!normalizedDraft.deliveryElevator) {
+    return "يرجى اختيار طريقة الرفع عند الإنزال.";
+  }
+  if (!normalizedDraft.deliveryFloor) {
+    return "يرجى اختيار دور صحيح عند الإنزال.";
+  }
+  if (!normalizedDraft.deliveryAddress) {
+    return "يرجى إدخال عنوان الإنزال.";
+  }
+  if (!normalizedDraft.items) {
+    return "يرجى إدخال قطع الأثاث المطلوب نقلها.";
+  }
+
+  return null;
 }
 
 export function createBookingRequest(
   draft: BookingDraft,
 ): BookingRequest | null {
-  if (!isBookingBranchId(draft.branchId)) {
+  const normalizedDraft = normalizeBookingDraft(draft);
+  const branchId = getBookingBranchId(normalizedDraft.pickupLocation);
+
+  if (getBookingValidationError(normalizedDraft) || !branchId) {
     return null;
   }
 
-  return { ...draft, branchId: draft.branchId };
+  return { ...normalizedDraft, branchId };
 }
 
 export function buildWhatsAppMessage(request: BookingRequest) {
-  const branch = branchesById[request.branchId];
+  const branch = getBookingBranchForPickupLocation(request.pickupLocation);
+
+  if (!branch) {
+    throw new Error("Cannot build a WhatsApp message without a valid pickup location.");
+  }
 
   return [
     "طلب نقل أثاث جديد — شركة الساوي",
@@ -152,20 +290,19 @@ export function buildWhatsAppMessage(request: BookingRequest) {
     `رقم الهاتف: ${request.phone}`,
     `مكان الرفع: ${request.pickupLocation}`,
     "",
-    "عنوان الاستلام",
-    `العنوان: ${request.pickupAddress}`,
-    `الدور: ${request.pickupFloor}`,
-    `مصعد: ${request.pickupElevator}`,
+    "رفع الأثاث",
+    `عنوان الرفع: ${request.pickupAddress}`,
+    `طريقة الرفع عند الرفع: ${request.pickupElevator}`,
+    `الدور عند الرفع: ${request.pickupFloor}`,
     "",
-    "عنوان التوصيل",
-    `العنوان: ${request.deliveryAddress}`,
-    `الدور: ${request.deliveryFloor}`,
-    `مصعد: ${request.deliveryElevator}`,
+    "إنزال الأثاث",
+    `عنوان الإنزال: ${request.deliveryAddress}`,
+    `طريقة الرفع عند الإنزال: ${request.deliveryElevator}`,
+    `الدور عند الإنزال: ${request.deliveryFloor}`,
     "",
     `قطع الأثاث المطلوب نقلها: ${request.items}`,
     `الخدمات الإضافية: ${request.services.length ? request.services.join("، ") : "لا توجد خدمات إضافية مختارة"}`,
     "الخدمات الإضافية اختيارية وقد تكون لها تكلفة منفصلة عن خدمة النقل الأساسية.",
-    `موعد النقل المفضل: ${request.movingDate || "لم يحدد بعد"}`,
     `الفرع المسؤول: ${branch.name}`,
     `أرقام الفرع: ${branch.phones.map((phone) => phone.number).join("، ")}`,
     `ملاحظات إضافية: ${request.notes || "لا توجد"}`,
@@ -173,7 +310,12 @@ export function buildWhatsAppMessage(request: BookingRequest) {
 }
 
 export function buildWhatsAppUrl(request: BookingRequest) {
-  const branch = branchesById[request.branchId];
+  const branch = getBookingBranchForPickupLocation(request.pickupLocation);
+
+  if (!branch) {
+    throw new Error("Cannot build a WhatsApp URL without a valid pickup location.");
+  }
+
   const primaryWhatsapp = branch.phones[0].whatsapp;
 
   return `https://wa.me/${primaryWhatsapp}?text=${encodeURIComponent(buildWhatsAppMessage(request))}`;

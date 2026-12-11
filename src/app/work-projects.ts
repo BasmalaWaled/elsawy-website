@@ -35,6 +35,14 @@ export const workPhotos: readonly WorkPhoto[] = [
     layout: "portrait",
   },
   {
+    src: "/images/company-image-14.jpg",
+    alt: "فك وتركيب التكييف",
+    title: "فك وتركيب التكييف",
+    categories: ["فك وتركيب"],
+    kind: "image",
+    layout: "portrait",
+  },
+  {
     src: "/images/company-image-02.jpg",
     alt: "الونش الهيدروليكي وسيارة نقل الأثاث",
     title: "الونش وسيارات النقل",

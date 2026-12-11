@@ -4,10 +4,9 @@ import { useState } from "react";
 import BookingForm from "../booking-form";
 import MobileActionBar from "../mobile-action-bar";
 import {
-  branchesById,
   buildWhatsAppUrl,
   emptyBookingDraft,
-  getBookingBranch,
+  getBookingBranchForPickupLocation,
   type BookingDraft,
   type BookingRequest,
 } from "../booking-data";
@@ -21,7 +20,9 @@ export default function BookingExperience() {
   const [draft, setDraft] = useState<BookingDraft>(emptyBookingDraft);
   const [request, setRequest] = useState<BookingRequest | null>(null);
   const activeDetails = request ?? draft;
-  const branch = getBookingBranch(activeDetails.branchId);
+  const branch = getBookingBranchForPickupLocation(
+    activeDetails.pickupLocation,
+  );
   const whatsappUrl = request ? buildWhatsAppUrl(request) : undefined;
   const primaryAction = request
     ? {
@@ -75,7 +76,7 @@ function BookingFormScreen({
   onBookingReady,
   onDraftChange,
 }: {
-  branch: ReturnType<typeof getBookingBranch>;
+  branch: ReturnType<typeof getBookingBranchForPickupLocation>;
   draft: BookingDraft;
   onBookingReady: (request: BookingRequest) => void;
   onDraftChange: (draft: BookingDraft) => void;
@@ -111,7 +112,12 @@ function BookingConfirmation({
   request: BookingRequest;
   whatsappUrl: string;
 }) {
-  const branch = branchesById[request.branchId];
+  const branch = getBookingBranchForPickupLocation(request.pickupLocation);
+
+  if (!branch) {
+    throw new Error("Cannot show confirmation without a valid pickup location.");
+  }
+
   const services = request.services.length
     ? request.services.join("، ")
     : "لا توجد خدمات إضافية مختارة";
@@ -120,7 +126,7 @@ function BookingConfirmation({
     <>
       <BookingPageHeading
         breadcrumb="القسم 05 / تأكيد الطلب"
-        description="تم تجهيز تفاصيل طلبك ورسالة واتساب لمراجعتها وإرسالها إلى الفرع الذي اخترته."
+        description="تم تجهيز تفاصيل طلبك ورسالة واتساب لمراجعتها وإرسالها إلى الفرع المسؤول تلقائياً."
         title="طلبك جاهز على واتساب"
       />
       <BookingProgress currentStep={2} />
@@ -130,39 +136,64 @@ function BookingConfirmation({
           aria-labelledby="booking-confirmation-details-heading"
         >
           <h2 id="booking-confirmation-details-heading">ملخص تفاصيل النقل</h2>
-          <dl className="booking-details-list">
-            <BookingDetail label="الاسم" value={request.name} />
-            <BookingDetail label="رقم الموبايل" value={request.phone} />
-            <BookingDetail
-              label="مكان الرفع / المدينة"
-              value={request.pickupLocation}
-            />
-            <BookingDetail
-              label="عنوان الاستلام"
-              value={`${request.pickupAddress} — ${request.pickupFloor} — مصعد: ${request.pickupElevator}`}
-            />
-            <BookingDetail
-              label="عنوان التوصيل"
-              value={`${request.deliveryAddress} — ${request.deliveryFloor} — مصعد: ${request.deliveryElevator}`}
-            />
-            <BookingDetail label="قطع الأثاث" value={request.items} />
-            <BookingDetail label="الخدمات الإضافية" value={services} />
-            <BookingDetail
-              label="موعد النقل المفضل"
-              value={request.movingDate || "لم يحدد"}
-            />
-            <BookingDetail
-              label="ملاحظات إضافية"
-              value={request.notes || "لا توجد"}
-            />
-          </dl>
+          <div className="booking-confirmation-group">
+            <h3>بيانات العميل والأثاث</h3>
+            <dl className="booking-details-list">
+              <BookingDetail label="الاسم" value={request.name} />
+              <BookingDetail label="رقم الموبايل" value={request.phone} />
+              <BookingDetail label="قطع الأثاث" value={request.items} />
+              <BookingDetail label="الخدمات الإضافية" value={services} />
+              <BookingDetail
+                label="ملاحظات إضافية"
+                value={request.notes || "لا توجد"}
+              />
+            </dl>
+          </div>
+          <div className="booking-confirmation-group">
+            <h3>رفع الأثاث</h3>
+            <dl className="booking-details-list">
+              <BookingDetail
+                label="مكان الرفع"
+                value={request.pickupLocation}
+              />
+              <BookingDetail
+                label="عنوان الرفع"
+                value={request.pickupAddress}
+              />
+              <BookingDetail
+                label="طريقة الرفع عند الرفع"
+                value={request.pickupElevator}
+              />
+              <BookingDetail
+                label="الدور عند الرفع"
+                value={request.pickupFloor}
+              />
+            </dl>
+          </div>
+          <div className="booking-confirmation-group">
+            <h3>إنزال الأثاث</h3>
+            <dl className="booking-details-list">
+              <BookingDetail
+                label="عنوان الإنزال"
+                value={request.deliveryAddress}
+              />
+              <BookingDetail
+                label="طريقة الرفع عند الإنزال"
+                value={request.deliveryElevator}
+              />
+              <BookingDetail
+                label="الدور عند الإنزال"
+                value={request.deliveryFloor}
+              />
+            </dl>
+          </div>
         </section>
 
         <aside
           className="booking-summary-card booking-confirmation-card"
           aria-labelledby="booking-send-heading"
         >
-          <span className="booking-summary-kicker">الفرع المختار</span>
+          <span className="booking-summary-kicker">الفرع المسؤول تلقائياً</span>
           <h2 id="booking-send-heading">{branch.name}</h2>
           <p className="booking-branch-phones">
             {branch.phones.map((phone) => phone.number).join(" · ")}
@@ -251,31 +282,34 @@ function BookingSummary({
   branch,
   draft,
 }: {
-  branch: ReturnType<typeof getBookingBranch>;
+  branch: ReturnType<typeof getBookingBranchForPickupLocation>;
   draft: BookingDraft;
 }) {
   const rows = [
     { label: "الاسم", value: draft.name },
     { label: "رقم الموبايل", value: draft.phone },
     { label: "مكان الرفع", value: draft.pickupLocation },
+    { label: "الفرع المسؤول", value: branch?.name ?? "اختر مكان الرفع" },
+    { label: "عنوان الرفع", value: draft.pickupAddress },
     {
-      label: "عنوان الاستلام",
-      value: [draft.pickupAddress, draft.pickupFloor].filter(Boolean).join(" — "),
+      label: "طريقة الرفع عند الرفع",
+      value: draft.pickupElevator,
     },
+    { label: "الدور عند الرفع", value: draft.pickupFloor },
+    { label: "عنوان الإنزال", value: draft.deliveryAddress },
     {
-      label: "عنوان التوصيل",
-      value: [draft.deliveryAddress, draft.deliveryFloor]
-        .filter(Boolean)
-        .join(" — "),
+      label: "طريقة الرفع عند الإنزال",
+      value: draft.deliveryElevator,
     },
+    { label: "الدور عند الإنزال", value: draft.deliveryFloor },
+    { label: "قطع الأثاث", value: draft.items },
     {
       label: "الخدمات",
       value: draft.services.length
         ? draft.services.join("، ")
         : "لا توجد خدمات إضافية مختارة",
     },
-    { label: "الموعد", value: draft.movingDate || "لم يحدد بعد" },
-    { label: "الفرع", value: branch?.name ?? "اختر الفرع" },
+    { label: "ملاحظات إضافية", value: draft.notes || "لا توجد" },
   ];
 
   return (

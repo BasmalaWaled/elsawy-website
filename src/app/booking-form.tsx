@@ -8,13 +8,14 @@ import {
 } from "react";
 import {
   bookingServiceOptions,
-  branches,
   buildWhatsAppUrl,
   createBookingRequest,
   emptyBookingDraft,
-  floorOptions,
+  getBookingValidationError,
+  getValidFloors,
+  liftingMethods,
+  normalizeBookingDraft,
   pickupLocations,
-  readBookingDraft,
   type BookingDraft,
   type BookingRequest,
 } from "./booking-data";
@@ -34,22 +35,42 @@ export default function BookingForm({
   onBookingReady,
   submitLabel = "إرسال تفاصيل الطلب عبر واتساب",
 }: BookingFormProps) {
+  const [draft, setDraft] = useState<BookingDraft>(() =>
+    normalizeBookingDraft(initialValues),
+  );
   const [formError, setFormError] = useState("");
 
-  function handleChange(event: ChangeEvent<HTMLFormElement>) {
+  function updateDraft(updates: Partial<BookingDraft>) {
+    const nextDraft = { ...draft, ...updates };
+    setDraft(nextDraft);
+    onDraftChange?.(nextDraft);
     setFormError("");
-    onDraftChange?.(readBookingDraft(new FormData(event.currentTarget)));
+  }
+
+  function handleServiceChange(
+    event: ChangeEvent<HTMLInputElement>,
+    value: string,
+  ) {
+    const services = event.target.checked
+      ? [...draft.services, value]
+      : draft.services.filter((service) => service !== value);
+
+    updateDraft({ services });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const draft = readBookingDraft(new FormData(event.currentTarget));
+    const validationError = getBookingValidationError(draft);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     const request = createBookingRequest(draft);
 
-    onDraftChange?.(draft);
     if (!request) {
-      setFormError("يرجى اختيار الفرع المسؤول عن الطلب.");
+      setFormError("تعذر تجهيز الطلب. يرجى مراجعة البيانات المدخلة.");
       return;
     }
 
@@ -66,7 +87,6 @@ export default function BookingForm({
     <form
       className="booking-form"
       id={id}
-      onChange={handleChange}
       onSubmit={handleSubmit}
     >
       <div className="form-heading">
@@ -80,8 +100,9 @@ export default function BookingForm({
             <span>الاسم <b aria-hidden="true">*</b></span>
             <input
               autoComplete="name"
-              defaultValue={initialValues.name}
+              value={draft.name}
               name="name"
+              onChange={(event) => updateDraft({ name: event.target.value })}
               placeholder="اكتب اسمك"
               required
             />
@@ -90,9 +111,10 @@ export default function BookingForm({
             <span>رقم الموبايل <b aria-hidden="true">*</b></span>
             <input
               autoComplete="tel"
-              defaultValue={initialValues.phone}
+              value={draft.phone}
               inputMode="tel"
               name="phone"
+              onChange={(event) => updateDraft({ phone: event.target.value })}
               placeholder="أدخل رقم الموبايل"
               required
               type="tel"
@@ -101,13 +123,16 @@ export default function BookingForm({
         </div>
       </BookingFormSection>
 
-      <BookingFormSection number="02" title="تفاصيل النقل">
+      <BookingFormSection number="02" title="رفع الأثاث">
         <div className="form-grid">
           <label className="form-field">
-            <span>مكان الرفع / المدينة <b aria-hidden="true">*</b></span>
+            <span>مكان الرفع <b aria-hidden="true">*</b></span>
             <select
-              defaultValue={initialValues.pickupLocation}
+              value={draft.pickupLocation}
               name="pickupLocation"
+              onChange={(event) =>
+                updateDraft({ pickupLocation: event.target.value })
+              }
               required
             >
               <option disabled value="">
@@ -120,44 +145,119 @@ export default function BookingForm({
               ))}
             </select>
           </label>
-          <label className="form-field form-field-wide">
-            <span>عنوان الاستلام <b aria-hidden="true">*</b></span>
+          <label className="form-field">
+            <span>طريقة الرفع عند الرفع <b aria-hidden="true">*</b></span>
+            <select
+              value={draft.pickupElevator}
+              name="pickupElevator"
+              onChange={(event) =>
+                updateDraft({
+                  pickupElevator: event.target.value,
+                  pickupFloor: "",
+                })
+              }
+              required
+            >
+              <option disabled value="">
+                اختر طريقة الرفع
+              </option>
+              {liftingMethods.map((method) => (
+                <option key={method} value={method}>
+                  {method}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            <span>عنوان الرفع <b aria-hidden="true">*</b></span>
             <input
               autoComplete="street-address"
-              defaultValue={initialValues.pickupAddress}
+              value={draft.pickupAddress}
               name="pickupAddress"
+              onChange={(event) =>
+                updateDraft({ pickupAddress: event.target.value })
+              }
               placeholder="المنطقة، الشارع، وأقرب علامة مميزة"
               required
             />
           </label>
           <label className="form-field">
-            <span>الدور عند الاستلام <b aria-hidden="true">*</b></span>
+            <span>الدور عند الرفع <b aria-hidden="true">*</b></span>
             <select
-              defaultValue={initialValues.pickupFloor}
+              disabled={!draft.pickupElevator}
+              value={draft.pickupFloor}
               name="pickupFloor"
+              onChange={(event) =>
+                updateDraft({ pickupFloor: event.target.value })
+              }
               required
             >
               <option disabled value="">
                 اختر الدور
               </option>
-              {floorOptions.map((floor) => (
+              {getValidFloors(draft.pickupElevator).map((floor) => (
                 <option key={floor} value={floor}>
                   {floor}
                 </option>
               ))}
             </select>
           </label>
+        </div>
+      </BookingFormSection>
+
+      <BookingFormSection number="03" title="إنزال الأثاث">
+        <div className="form-grid">
           <label className="form-field">
-            <span>الدور عند التوصيل <b aria-hidden="true">*</b></span>
+            <span>طريقة الرفع عند الإنزال <b aria-hidden="true">*</b></span>
             <select
-              defaultValue={initialValues.deliveryFloor}
+              value={draft.deliveryElevator}
+              name="deliveryElevator"
+              onChange={(event) =>
+                updateDraft({
+                  deliveryElevator: event.target.value,
+                  deliveryFloor: "",
+                })
+              }
+              required
+            >
+              <option disabled value="">
+                اختر طريقة الرفع
+              </option>
+              {liftingMethods.map((method) => (
+                <option key={method} value={method}>
+                  {method}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            <span>عنوان الإنزال <b aria-hidden="true">*</b></span>
+            <input
+              autoComplete="street-address"
+              value={draft.deliveryAddress}
+              name="deliveryAddress"
+              onChange={(event) =>
+                updateDraft({ deliveryAddress: event.target.value })
+              }
+              placeholder="المنطقة، الشارع، وأقرب علامة مميزة"
+              required
+            />
+          </label>
+          <label className="form-field">
+            <span>الدور عند الإنزال <b aria-hidden="true">*</b></span>
+            <select
+              disabled={!draft.deliveryElevator}
+              value={draft.deliveryFloor}
               name="deliveryFloor"
+              onChange={(event) =>
+                updateDraft({ deliveryFloor: event.target.value })
+              }
               required
             >
               <option disabled value="">
                 اختر الدور
               </option>
-              {floorOptions.map((floor) => (
+              {getValidFloors(draft.deliveryElevator).map((floor) => (
                 <option key={floor} value={floor}>
                   {floor}
                 </option>
@@ -167,8 +267,9 @@ export default function BookingForm({
           <label className="form-field form-field-wide">
             <span>قطع الأثاث المطلوب نقلها <b aria-hidden="true">*</b></span>
             <textarea
-              defaultValue={initialValues.items}
+              value={draft.items}
               name="items"
+              onChange={(event) => updateDraft({ items: event.target.value })}
               placeholder="اكتب قطع الأثاث المطلوب نقلها"
               required
               rows={3}
@@ -177,15 +278,18 @@ export default function BookingForm({
         </div>
       </BookingFormSection>
 
-      <BookingFormSection number="03" title="الخدمات">
+      <BookingFormSection number="04" title="الخدمات">
         <fieldset className="service-fieldset">
           <legend>الخدمات الإضافية المطلوبة (اختياري)</legend>
           <div className="service-options">
             {bookingServiceOptions.map((option) => (
               <label className="service-option" key={option.value}>
                 <input
-                  defaultChecked={initialValues.services.includes(option.value)}
+                  checked={draft.services.includes(option.value)}
                   name="services"
+                  onChange={(event) =>
+                    handleServiceChange(event, option.value)
+                  }
                   type="checkbox"
                   value={option.value}
                 />
@@ -200,24 +304,12 @@ export default function BookingForm({
         </fieldset>
 
         <div className="form-grid">
-          <label className="form-field">
-            <span>الفرع المسؤول <b aria-hidden="true">*</b></span>
-            <select defaultValue={initialValues.branchId} name="branch" required>
-              <option disabled value="">
-                اختر الفرع المسؤول
-              </option>
-              {branches.map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className="form-field form-field-wide">
             <span>ملاحظات إضافية</span>
             <textarea
-              defaultValue={initialValues.notes}
+              value={draft.notes}
               name="notes"
+              onChange={(event) => updateDraft({ notes: event.target.value })}
               placeholder="أي تفاصيل أخرى تساعدنا في تنسيق عملية النقل"
               rows={3}
             />

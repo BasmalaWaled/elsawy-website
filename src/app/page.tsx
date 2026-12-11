@@ -125,6 +125,22 @@ function ServiceIcon({ index }: { index: number }) {
   );
 }
 
+function FacebookIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M14 8h3V4h-3c-3.3 0-5 2-5 5v3H6v4h3v7h4v-7h3.5l.5-4h-4V9c0-.7.3-1 1-1Z" />
+    </svg>
+  );
+}
+
+function TikTokIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M15.5 3c.3 2.3 1.7 4.1 4.5 4.4v3.2c-1.7-.1-3.1-.6-4.5-1.5v6.1a6.2 6.2 0 1 1-5.4-6.1v3.3a3 3 0 1 0 2.2 2.9V3h3.2Z" />
+    </svg>
+  );
+}
+
 const reviews = [
   { src: "/images/company-image-07.jpg", alt: "رأي العميل Hamada Gamal" },
   { src: "/images/company-image-08.jpg", alt: "رأي العميل Ahmed Abdelmksoud" },
@@ -139,7 +155,7 @@ const movingSteps = [
     number: "01",
     title: "نسمع تفاصيلك",
     description:
-      "شاركنا عنواني الاستلام والتوصيل، طبيعة الأثاث، والخدمات التي تحتاجها.",
+      "شاركنا عنواني الرفع والإنزال، طبيعة الأثاث، والخدمات التي تحتاجها.",
   },
   {
     number: "02",
@@ -516,20 +532,6 @@ export default async function Home() {
                 تواصل مع فرعك الأقرب لتنسيق تفاصيل نقل أثاثك داخل محافظة المنيا.
               </p>
             </div>
-
-            {/* <div className="contact-actions">
-              <Link className="button button-orange" href="/booking">
-                احجز عملية النقل
-              </Link>
-              <a
-                className="button button-white"
-                href="https://wa.me/201007150071"
-                target="_blank"
-                rel="noreferrer"
-              >
-                تواصل عبر واتساب
-              </a>
-            </div> */}
           </div>
         </section>
 
@@ -556,6 +558,26 @@ export default async function Home() {
             <a href="#how-it-works">طريقة العمل</a>
             <a href="#branches">فروعنا</a>
             <Link href="/booking">اطلب نقل</Link>
+            <div className="footer-social">
+              <a
+                className="footer-social-link"
+                href="https://www.facebook.com/share/1CWP6d8HqJ/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="صفحة الساوي على فيسبوك"
+              >
+                <FacebookIcon />
+              </a>
+              <a
+                className="footer-social-link"
+                href="https://www.tiktok.com/@alsawy_furniture_moving"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="حساب الساوي على تيك توك"
+              >
+                <TikTokIcon />
+              </a>
+            </div>
           </nav>
 
           <section className="footer-branches">
