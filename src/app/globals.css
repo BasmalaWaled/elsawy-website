@@ -1384,6 +1384,78 @@ textarea:focus-visible {
   accent-color: var(--orange);
 }
 
+.booking-type-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.booking-type-legend {
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.booking-type-legend b {
+  color: var(--orange);
+}
+
+.booking-type-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.booking-type-option {
+  position: relative;
+  min-width: 0;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.booking-type-option:hover {
+  border-color: rgba(243, 112, 33, 0.55);
+  transform: translateY(-1px);
+}
+
+.booking-type-option:has(input:checked) {
+  border-color: var(--orange);
+  background: rgba(243, 112, 33, 0.08);
+  box-shadow: 0 0 0 2px rgba(243, 112, 33, 0.1);
+  color: var(--navy);
+}
+
+.booking-type-option:has(input:focus-visible) {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.booking-type-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
 .form-grid-bottom {
   margin-bottom: 19px;
 }
@@ -2396,6 +2468,10 @@ textarea:focus-visible {
   }
 
   .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-type-options {
     grid-template-columns: minmax(0, 1fr);
   }
 

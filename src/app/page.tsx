@@ -71,22 +71,22 @@ const serviceRows = [
   {
     ...serviceHighlights[0],
     relatedService: services[1],
-    tags: ["كراتين", "شرنك حراري", "بطاطين وكرتين"],
+    tags: ["كراتين", "استرتش", "بابلز"],
   },
   {
     ...serviceHighlights[1],
     relatedService: services[6],
-    tags: ["دواليب", "غرف نوم", "مطابخ"],
+    tags: ["دواليب", "غرف نوم", "مطابخ", "تكيفات"],
   },
   {
     ...serviceHighlights[2],
     relatedService: services[5],
-    tags: ["أدوار عالية", "مداخل ضيقة", "تشغيل آمن"],
+    tags: ["أدوار عالية", "تشغيل آمن"],
   },
   {
     ...serviceHighlights[3],
     relatedService: services[7],
-    tags: ["مراكز المنيا", "تثبيت أثناء الطريق"],
+    tags: ["سيارات مغلقه مخصصه لنقل الاثاث"]
   },
 ];
 
@@ -137,6 +137,15 @@ function TikTokIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24">
       <path d="M15.5 3c.3 2.3 1.7 4.1 4.5 4.4v3.2c-1.7-.1-3.1-.6-4.5-1.5v6.1a6.2 6.2 0 1 1-5.4-6.1v3.3a3 3 0 1 0 2.2 2.9V3h3.2Z" />
+    </svg>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M20 11.7a8 8 0 0 1-11.8 7L4 20l1.3-4A8 8 0 1 1 20 11.7Z" />
+      <path d="M9 8.5c.3-.5.6-.5.9-.5l.6 1.5-.7.9c.4.8 1.1 1.5 1.9 1.9l.9-.7 1.5.6c0 .3 0 .6-.5.9-.5.4-1.1.6-2 .2a7.5 7.5 0 0 1-3.1-2.4c-.5-.8-.8-1.6-.5-2.4.2-.4.5-.8 1-.9Z" />
     </svg>
   );
 }
@@ -576,6 +585,15 @@ export default async function Home() {
                 aria-label="حساب الساوي على تيك توك"
               >
                 <TikTokIcon />
+              </a>
+              <a
+                className="footer-social-link"
+                href="https://whatsapp.com/channel/0029VbF29mjLI8YSw3CxAu3k"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="قناة الساوي على واتساب"
+              >
+                <WhatsAppIcon />
               </a>
             </div>
           </nav>
