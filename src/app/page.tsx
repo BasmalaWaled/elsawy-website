@@ -7,6 +7,7 @@ import { branches } from "./booking-data";
 import MobileActionBar from "./mobile-action-bar";
 import MotionEffects from "./motion-effects";
 import OurWorkGallery from "./our-work-gallery";
+import ReviewsGallery from "./reviews-gallery";
 import SiteHeader from "./site-header";
 
 const services = [
@@ -149,15 +150,6 @@ function WhatsAppIcon() {
     </svg>
   );
 }
-
-const reviews = [
-  { src: "/images/company-image-07.jpg", alt: "رأي العميل Hamada Gamal" },
-  { src: "/images/company-image-08.jpg", alt: "رأي العميل Ahmed Abdelmksoud" },
-  { src: "/images/company-image-09.jpg", alt: "رأي العميل هيثم المريوطي" },
-  { src: "/images/company-image-10.jpg", alt: "رأي العميل Rony Monna" },
-  { src: "/images/company-image-11.jpg", alt: "رأي العميل Amr Anwar" },
-  { src: "/images/company-image-12.jpg", alt: "رأي أحد عملائنا" },
-];
 
 const movingSteps = [
   {
@@ -408,21 +400,10 @@ export default async function Home() {
           <div className="section-heading">
             <span className="eyebrow">ثقة عملائنا</span>
             <h2>آراء وتجارب عملائنا</h2>
-            <p>آراء العملاء كما وردت في الصور المرسلة.</p>
+            <p>تجارب حقيقية من عملائنا، ويمكنك عرض الصورة الأصلية لكل رأي.</p>
           </div>
 
-          <div className="reviews-grid">
-            {reviews.map((review) => (
-              <figure className="review-card" key={review.src}>
-                <Image
-                  src={review.src}
-                  alt={review.alt}
-                  width={1536}
-                  height={1536}
-                />
-              </figure>
-            ))}
-          </div>
+          <ReviewsGallery />
         </div>
       </section>
 
